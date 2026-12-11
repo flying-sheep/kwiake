@@ -18,8 +18,7 @@ Kirigami.ApplicationWindow {
     // Kwi's settings from kwiterminalrc, read once at startup in main.cpp.
     required property var kwi
 
-    width: 900
-    height: 600
+    height: 900
     title: tabBar.currentItem?.text || i18n("Kwiake")
     // Each terminal draws its own (possibly translucent) background.
     color: "transparent"
