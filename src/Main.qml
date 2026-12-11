@@ -1,0 +1,158 @@
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.kwi.terminal as Kwi
+import org.kde.layershell as LayerShell
+
+Kirigami.ApplicationWindow {
+    id: root
+
+    // Wayland: dock to the top edge at full width; height comes from `height`.
+    // Must be set before the window is first shown.
+    LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
+    LayerShell.Window.layer: LayerShell.Window.LayerTop
+    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
+    LayerShell.Window.scope: "kwiake"
+
+    // Kwi's settings from kwiterminalrc, read once at startup in main.cpp.
+    required property var kwi
+
+    width: 900
+    height: 600
+    title: tabBar.currentItem?.text || i18n("Kwiake")
+    // Each terminal draws its own (possibly translucent) background.
+    color: "transparent"
+
+    Kirigami.PromptDialog {
+        id: pasteDialog
+
+        property Kwi.Session origin
+        property string text
+
+        title: i18nc("@title:window", "Paste Multiple Lines?")
+        subtitle: text
+        standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
+        onAccepted: origin?.pasteApprovedText(text)
+    }
+
+    function newTab(): void {
+        tabs.append({ title: "" });
+        tabBar.currentIndex = tabs.count - 1;
+    }
+
+    ListModel {
+        id: tabs
+        Component.onCompleted: root.newTab()
+    }
+
+    Shortcut {
+        sequence: "Ctrl+Shift+T"
+        onActivated: root.newTab()
+    }
+
+    Shortcut {
+        sequence: "Ctrl+Shift+W"
+        onActivated: terminals.itemAt(tabBar.currentIndex)?.session.close()
+    }
+
+    pageStack.initialPage: Kirigami.Page {
+        padding: 0
+        globalToolBarStyle: Kirigami.ApplicationHeaderStyle.None
+        background: null
+
+        StackLayout {
+            anchors.fill: parent
+            currentIndex: tabBar.currentIndex
+
+            Repeater {
+                id: terminals
+                model: tabs
+
+                Kwi.Terminal {
+                    id: terminal
+
+                    required property int index
+
+                    focus: StackLayout.isCurrentItem
+                    showScrollBar: root.kwi.showScrollBar
+                    view.fontFamily: root.kwi.fontFamily
+                    view.fontPointSize: root.kwi.fontPointSize
+                    view.colorScheme: root.kwi.colorScheme
+                    view.boldFontEnabled: root.kwi.boldFontEnabled
+                    view.boldIsBright: root.kwi.boldIsBright
+                    view.backgroundOpacity: root.kwi.backgroundOpacity
+                    view.cursorStyle: root.kwi.cursorStyle
+                    view.cursorBlinking: root.kwi.cursorBlinking
+                    view.confirmMultilinePaste: root.kwi.confirmMultilinePaste
+                    view.copyOnSelect: root.kwi.copyOnSelect
+                    view.requireCtrlForLinks: root.kwi.requireCtrlForLinks
+
+                    onMultilinePasteRequested: (origin, text) => {
+                        pasteDialog.origin = origin;
+                        pasteDialog.text = text;
+                        pasteDialog.open();
+                    }
+
+                    session: Kwi.Session {
+                        scrollbackLines: root.kwi.scrollbackLines
+                        silenceSeconds: root.kwi.silenceSeconds
+                        Component.onCompleted: start()
+                        onApplicationTitleChanged: tabs.setProperty(terminal.index, "title", applicationTitle)
+                        onLaunchedProgramNameChanged: {
+                            if (!applicationTitle) {
+                                tabs.setProperty(terminal.index, "title", launchedProgramName);
+                            }
+                        }
+                        // Removing the delegate destroys this Session, so not from inside its own signal.
+                        onExited: Qt.callLater(() => tabs.count > 1 ? tabs.remove(terminal.index) : Qt.quit())
+                    }
+
+                    onContextMenuRequested: contextMenu.popup()
+
+                    QQC2.Menu {
+                        id: contextMenu
+
+                        QQC2.MenuItem {
+                            text: i18nc("@action:inmenu", "Copy")
+                            icon.name: "edit-copy"
+                            onTriggered: terminal.view.copy()
+                        }
+                        QQC2.MenuItem {
+                            text: i18nc("@action:inmenu", "Paste")
+                            icon.name: "edit-paste"
+                            onTriggered: terminal.view.paste()
+                        }
+                        QQC2.MenuSeparator {}
+                        QQC2.MenuItem {
+                            text: i18nc("@action:inmenu", "New Tab")
+                            icon.name: "tab-new"
+                            onTriggered: root.newTab()
+                        }
+                        QQC2.MenuItem {
+                            text: i18nc("@action:inmenu", "Close Tab")
+                            icon.name: "tab-close"
+                            onTriggered: terminal.session.close()
+                        }
+                    }
+                }
+            }
+        }
+
+        // Tabs at the bottom like Yakuake; the bar doubles as the window's bottom frame.
+        footer: QQC2.TabBar {
+            id: tabBar
+            position: QQC2.TabBar.Footer
+            visible: !root.kwi.autoHideTabBar || count > 1
+
+            Repeater {
+                model: tabs
+
+                QQC2.TabButton {
+                    required property string title
+                    text: title || i18nc("@title:tab", "Shell")
+                }
+            }
+        }
+    }
+}

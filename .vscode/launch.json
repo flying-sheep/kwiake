@@ -1,0 +1,17 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "kwiake",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/bin/kwiake",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                // show QML errors in the debug console instead of the journal
+                "QT_FORCE_STDERR_LOGGING": "1"
+            },
+            "preLaunchTask": "build"
+        }
+    ]
+}
