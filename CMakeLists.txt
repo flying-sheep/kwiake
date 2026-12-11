@@ -3,6 +3,8 @@ project(kwiake VERSION 0.1.0 LANGUAGES CXX)
 
 set(QT_MIN_VERSION 6.8)
 set(KF_MIN_VERSION 6.10)
+# Write .qmlls.ini (build-dir import paths) next to the QML sources, for qmlls
+set(QT_QML_GENERATE_QMLLS_INI ON)
 
 find_package(ECM ${KF_MIN_VERSION} REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})

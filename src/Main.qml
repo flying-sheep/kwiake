@@ -1,9 +1,12 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import org.kde.ki18n
 import org.kde.kirigami as Kirigami
 import org.kde.kwi.terminal as Kwi
 import org.kde.layershell as LayerShell
+
+pragma ComponentBehavior: Bound
 
 Kirigami.ApplicationWindow {
     id: root
@@ -19,7 +22,7 @@ Kirigami.ApplicationWindow {
     required property var kwi
 
     height: 900
-    title: tabBar.currentItem?.text || i18n("Kwiake")
+    title: (tabBar.currentItem as QQC2.TabButton)?.text || KI18n.i18n("Kwiake")
     // Each terminal draws its own (possibly translucent) background.
     color: "transparent"
 
@@ -29,7 +32,7 @@ Kirigami.ApplicationWindow {
         property Kwi.Session origin
         property string text
 
-        title: i18nc("@title:window", "Paste Multiple Lines?")
+        title: KI18n.i18nc("@title:window", "Paste Multiple Lines?")
         subtitle: text
         standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
         onAccepted: origin?.pasteApprovedText(text)
@@ -45,14 +48,36 @@ Kirigami.ApplicationWindow {
         Component.onCompleted: root.newTab()
     }
 
-    Shortcut {
-        sequence: "Ctrl+Shift+T"
-        onActivated: root.newTab()
-    }
+    readonly property Kwi.Terminal currentTerminal: terminals.itemAt(tabBar.currentIndex) as Kwi.Terminal
 
-    Shortcut {
-        sequence: "Ctrl+Shift+W"
-        onActivated: terminals.itemAt(tabBar.currentIndex)?.session.close()
+    // Window-wide shortcuts; menu items and buttons reuse these, so the menu shows the key sequence.
+    QQC2.Action {
+        id: copyAction
+        text: KI18n.i18nc("@action:inmenu", "Copy")
+        icon.name: "edit-copy"
+        shortcut: "Ctrl+Shift+C"
+        onTriggered: root.currentTerminal?.view.copy()
+    }
+    QQC2.Action {
+        id: pasteAction
+        text: KI18n.i18nc("@action:inmenu", "Paste")
+        icon.name: "edit-paste"
+        shortcut: "Ctrl+Shift+V"
+        onTriggered: root.currentTerminal?.view.paste()
+    }
+    QQC2.Action {
+        id: newTabAction
+        text: KI18n.i18nc("@action", "New Tab")
+        icon.name: "tab-new"
+        shortcut: "Ctrl+Shift+T"
+        onTriggered: root.newTab()
+    }
+    QQC2.Action {
+        id: closeTabAction
+        text: KI18n.i18nc("@action", "Close Tab")
+        icon.name: "tab-close"
+        shortcut: "Ctrl+Shift+W"
+        onTriggered: root.currentTerminal?.session.close()
     }
 
     pageStack.initialPage: Kirigami.Page {
@@ -112,27 +137,11 @@ Kirigami.ApplicationWindow {
                     QQC2.Menu {
                         id: contextMenu
 
-                        QQC2.MenuItem {
-                            text: i18nc("@action:inmenu", "Copy")
-                            icon.name: "edit-copy"
-                            onTriggered: terminal.view.copy()
-                        }
-                        QQC2.MenuItem {
-                            text: i18nc("@action:inmenu", "Paste")
-                            icon.name: "edit-paste"
-                            onTriggered: terminal.view.paste()
-                        }
+                        QQC2.MenuItem { action: copyAction }
+                        QQC2.MenuItem { action: pasteAction }
                         QQC2.MenuSeparator {}
-                        QQC2.MenuItem {
-                            text: i18nc("@action:inmenu", "New Tab")
-                            icon.name: "tab-new"
-                            onTriggered: root.newTab()
-                        }
-                        QQC2.MenuItem {
-                            text: i18nc("@action:inmenu", "Close Tab")
-                            icon.name: "tab-close"
-                            onTriggered: terminal.session.close()
-                        }
+                        QQC2.MenuItem { action: newTabAction }
+                        QQC2.MenuItem { action: closeTabAction }
                     }
                 }
             }
@@ -158,7 +167,7 @@ Kirigami.ApplicationWindow {
 
                     QQC2.TabButton {
                         required property string title
-                        text: title || i18nc("@title:tab", "Shell")
+                        text: title || KI18n.i18nc("@title:tab", "Shell")
                     }
                 }
             }
@@ -181,12 +190,10 @@ Kirigami.ApplicationWindow {
                 spacing: 0
 
                 QQC2.ToolButton {
-                    icon.name: "tab-new"
-                    text: i18nc("@action:button", "New Tab")
+                    action: newTabAction
                     display: QQC2.AbstractButton.IconOnly
                     QQC2.ToolTip.text: text
                     QQC2.ToolTip.visible: hovered
-                    onClicked: root.newTab()
                 }
             }
 
@@ -197,7 +204,7 @@ Kirigami.ApplicationWindow {
 
                 QQC2.ToolButton {
                     icon.name: "window-shade"
-                    text: i18nc("@action:button", "Retract")
+                    text: KI18n.i18nc("@action:button", "Retract")
                     display: QQC2.AbstractButton.IconOnly
                     QQC2.ToolTip.text: text
                     QQC2.ToolTip.visible: hovered
@@ -206,7 +213,7 @@ Kirigami.ApplicationWindow {
 
                 QQC2.ToolButton {
                     icon.name: "window-close"
-                    text: i18nc("@action:button", "Quit")
+                    text: KI18n.i18nc("@action:button", "Quit")
                     display: QQC2.AbstractButton.IconOnly
                     QQC2.ToolTip.text: text
                     QQC2.ToolTip.visible: hovered
