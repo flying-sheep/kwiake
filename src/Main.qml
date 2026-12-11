@@ -139,18 +139,79 @@ Kirigami.ApplicationWindow {
             }
         }
 
-        // Tabs at the bottom like Yakuake; the bar doubles as the window's bottom frame.
-        footer: QQC2.TabBar {
-            id: tabBar
-            position: QQC2.TabBar.Footer
-            visible: !root.kwi.autoHideTabBar || count > 1
+        // Tabs and window controls at the bottom like Yakuake; the bar doubles as the window's bottom frame.
+        // The TabBar spans the full width so its background attaches the tabs to the page;
+        // the controls sit on top of it, in its side padding.
+        footer: Item {
+            implicitHeight: Math.max(tabBar.implicitHeight, leftControls.implicitHeight, rightControls.implicitHeight)
 
-            Repeater {
-                model: tabs
+            QQC2.TabBar {
+                id: tabBar
+                anchors.fill: parent
+                position: QQC2.TabBar.Footer
+                leftPadding: leftControls.width
+                rightPadding: rightControls.width
+                // Hiding only the tabs keeps the window controls reachable.
+                contentItem.visible: !root.kwi.autoHideTabBar || count > 1
 
-                QQC2.TabButton {
-                    required property string title
-                    text: title || i18nc("@title:tab", "Shell")
+                Repeater {
+                    model: tabs
+
+                    QQC2.TabButton {
+                        required property string title
+                        text: title || i18nc("@title:tab", "Shell")
+                    }
+                }
+            }
+
+            // In the TabBar's background, so the current tab paints over it and stays attached to the page.
+            Kirigami.Separator {
+                parent: tabBar.background
+                anchors { left: parent.left; right: parent.right; top: parent.top }
+            }
+
+            // Bottom rim of the whole window
+            Kirigami.Separator {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                z: 1
+            }
+
+            RowLayout {
+                id: leftControls
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                spacing: 0
+
+                QQC2.ToolButton {
+                    icon.name: "tab-new"
+                    text: i18nc("@action:button", "New Tab")
+                    display: QQC2.AbstractButton.IconOnly
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    onClicked: root.newTab()
+                }
+            }
+
+            RowLayout {
+                id: rightControls
+                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+                spacing: 0
+
+                QQC2.ToolButton {
+                    icon.name: "window-shade"
+                    text: i18nc("@action:button", "Retract")
+                    display: QQC2.AbstractButton.IconOnly
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    onClicked: root.hide()
+                }
+
+                QQC2.ToolButton {
+                    icon.name: "window-close"
+                    text: i18nc("@action:button", "Quit")
+                    display: QQC2.AbstractButton.IconOnly
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    onClicked: Qt.quit()
                 }
             }
         }
