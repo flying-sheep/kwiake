@@ -1,5 +1,5 @@
-Kwikuake
-========
+Kwiake
+======
 
 A vibe coded Quake style terminal.
 
