@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Kwiake
+GenericName=Drop-down Terminal
+Comment=Quake style terminal, toggled with F12
+Exec=kwiake
+Icon=org.kde.kwi
+Terminal=false
+Categories=Qt;KDE;System;TerminalEmulator;

@@ -15,3 +15,4 @@ target_link_libraries(kwiake PRIVATE
 )
 
 install(TARGETS kwiake ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+install(FILES org.kde.kwiake.desktop DESTINATION ${KDE_INSTALL_APPDIR})

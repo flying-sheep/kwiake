@@ -1,0 +1,28 @@
+pkgname=kwiake-git
+pkgver=0.1.0.r0.g0000000
+pkgrel=1
+pkgdesc='Quake style drop-down terminal using Kwi'
+arch=(x86_64)
+url='https://github.com/flying-sheep/kwiake'
+license=(MIT)
+depends=(kconfig kcoreaddons kglobalaccel ki18n kirigami kwi kwindowsystem layer-shell-qt qt6-declarative)
+makedepends=(cmake extra-cmake-modules git ninja)
+provides=(kwiake)
+conflicts=(kwiake)
+source=("git+$url.git")
+sha256sums=(SKIP)
+
+pkgver() {
+  cd kwiake
+  printf '0.1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -B build -S kwiake -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 kwiake/LICENSE.md "$pkgdir/usr/share/licenses/$pkgname/LICENSE.md"
+}
