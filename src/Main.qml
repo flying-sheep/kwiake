@@ -22,7 +22,7 @@ Kirigami.ApplicationWindow {
     required property var kwi
 
     height: 900
-    title: (tabBar.currentItem as QQC2.TabButton)?.text || KI18n.i18n("Kwiake")
+    title: root.currentTab?.text || KI18n.i18n("Kwiake")
     // Each terminal draws its own (possibly translucent) background.
     color: "transparent"
 
@@ -49,6 +49,7 @@ Kirigami.ApplicationWindow {
     }
 
     readonly property Kwi.Terminal currentTerminal: terminals.itemAt(tabBar.currentIndex) as Kwi.Terminal
+    readonly property QQC2.TabButton currentTab: tabBar.currentItem as QQC2.TabButton
 
     // Window-wide shortcuts; menu items and buttons reuse these, so the menu shows the key sequence.
     QQC2.Action {
@@ -151,7 +152,15 @@ Kirigami.ApplicationWindow {
         // The TabBar spans the full width so its background attaches the tabs to the page;
         // the controls sit on top of it, in its side padding.
         footer: Item {
+            id: footer
             implicitHeight: Math.max(tabBar.implicitHeight, leftControls.implicitHeight, rightControls.implicitHeight)
+
+            // The current tab's extent here; tabs aren't siblings, so anchors can't reach them.
+            readonly property bool tabsShown: tabBar.contentItem.visible && root.currentTab !== null
+            readonly property real gapStart: tabsShown
+                ? tabBar.contentItem.x + root.currentTab.x - ((tabBar.contentItem as ListView)?.contentX ?? 0)
+                : width
+            readonly property real gapEnd: tabsShown ? gapStart + root.currentTab.width : width
 
             QQC2.TabBar {
                 id: tabBar
@@ -166,16 +175,32 @@ Kirigami.ApplicationWindow {
                     model: tabs
 
                     QQC2.TabButton {
+                        id: tab
                         required property string title
                         text: title || KI18n.i18nc("@title:tab", "Shell")
+
+                        // The current tab continues its terminal: same colors and translucency.
+                        // The style paints tabs from Kirigami.Theme, so recolor that and keep the native look.
+                        // Custom colors only reach the style item with inherit off.
+                        readonly property Kwi.TerminalView view: checked ? root.currentTerminal?.view ?? null : null
+                        Kirigami.Theme.inherit: view === null
+                        Kirigami.Theme.backgroundColor: view ? Qt.alpha(view.backgroundColor, view.backgroundOpacity) : "transparent"
+                        Kirigami.Theme.textColor: view?.foregroundColor ?? "transparent"
                     }
                 }
             }
 
-            // In the TabBar's background, so the current tab paints over it and stays attached to the page.
+            // Left and right of the current tab
             Kirigami.Separator {
-                parent: tabBar.background
-                anchors { left: parent.left; right: parent.right; top: parent.top }
+                anchors.top: parent.top
+                width: footer.gapStart
+                z: 1
+            }
+            Kirigami.Separator {
+                anchors.top: parent.top
+                x: footer.gapEnd
+                width: footer.width - footer.gapEnd
+                z: 1
             }
 
             // Bottom rim of the whole window
