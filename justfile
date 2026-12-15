@@ -14,5 +14,9 @@ run *args: build
 install prefix="/usr/local": (build)
     cmake --install build --prefix {{prefix}}
 
+# Crop a full-width screenshot to screenshot.png (cuts out the middle)
+screenshot src:
+    ./screenshot.py {{src}} screenshot.png
+
 clean:
     rm -rf build
