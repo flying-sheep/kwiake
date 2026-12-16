@@ -8,6 +8,7 @@ target_link_libraries(kwiake PRIVATE
     Qt6::QuickControls2
     KF6::ConfigCore
     KF6::CoreAddons
+    KF6::DBusAddons
     KF6::GlobalAccel
     KF6::I18n
     KF6::I18nQml

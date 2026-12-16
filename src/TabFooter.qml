@@ -89,6 +89,16 @@ Item {
         z: 1
     }
 
+    // Stands in for the hidden lone tab.
+    QQC2.Label {
+        visible: !tabBar.contentItem.visible
+        anchors.centerIn: parent
+        // Stay centered in the whole bar without running under either side's controls.
+        width: Math.min(implicitWidth, parent.width - 2 * Math.max(leftControls.width, rightControls.width))
+        elide: Text.ElideRight
+        text: footer.currentTab?.text ?? ""
+    }
+
     RowLayout {
         id: leftControls
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom }

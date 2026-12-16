@@ -7,6 +7,7 @@
 
 #include <KAboutData>
 #include <KConfigGroup>
+#include <KDBusService>
 #include <KGlobalAccel>
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
@@ -60,6 +61,8 @@ int main(int argc, char *argv[])
 
     KAboutData about(QStringLiteral("kwiake"), i18n("Kwiake"), QStringLiteral("0.1.0"), i18n("A Kirigami window with a Kwi terminal"), KAboutLicense::GPL_V3);
     KAboutData::setApplicationData(about);
+    // A second launch exits here and signals activateRequested in the running one.
+    KDBusService service(KDBusService::Unique);
 
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
         QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
@@ -93,6 +96,8 @@ int main(int argc, char *argv[])
             window->requestActivate();
         }
     });
+    // Like Yakuake: launching it again toggles the window.
+    QObject::connect(&service, &KDBusService::activateRequested, toggle, &QAction::trigger);
 
     return app.exec();
 }

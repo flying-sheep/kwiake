@@ -17,7 +17,7 @@ include(ECMFindQmlModule)
 include(FeatureSummary)
 
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
-find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS Config CoreAddons GlobalAccel I18n Kirigami WindowSystem)
+find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS Config CoreAddons DBusAddons GlobalAccel I18n Kirigami WindowSystem)
 
 ecm_find_qmlmodule(org.kde.kwi.terminal 1.0)
 ecm_find_qmlmodule(org.kde.layershell 1.0)
