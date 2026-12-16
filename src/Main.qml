@@ -40,7 +40,7 @@ Kirigami.ApplicationWindow {
 
     function newTab(): void {
         tabs.append({ title: "" });
-        tabBar.currentIndex = tabs.count - 1;
+        tabFooter.currentIndex = tabs.count - 1;
     }
 
     ListModel {
@@ -48,8 +48,8 @@ Kirigami.ApplicationWindow {
         Component.onCompleted: root.newTab()
     }
 
-    readonly property Kwi.Terminal currentTerminal: terminals.itemAt(tabBar.currentIndex) as Kwi.Terminal
-    readonly property QQC2.TabButton currentTab: tabBar.currentItem as QQC2.TabButton
+    readonly property Kwi.Terminal currentTerminal: terminals.itemAt(tabFooter.currentIndex) as Kwi.Terminal
+    readonly property QQC2.TabButton currentTab: tabFooter.currentTab
 
     // Window-wide shortcuts; menu items and buttons reuse these, so the menu shows the key sequence.
     QQC2.Action {
@@ -88,7 +88,7 @@ Kirigami.ApplicationWindow {
 
         StackLayout {
             anchors.fill: parent
-            currentIndex: tabBar.currentIndex
+            currentIndex: tabFooter.currentIndex
 
             Repeater {
                 id: terminals
@@ -148,103 +148,12 @@ Kirigami.ApplicationWindow {
             }
         }
 
-        // Tabs and window controls at the bottom like Yakuake; the bar doubles as the window's bottom frame.
-        // The TabBar spans the full width so its background attaches the tabs to the page;
-        // the controls sit on top of it, in its side padding.
-        footer: Item {
-            id: footer
-            implicitHeight: Math.max(tabBar.implicitHeight, leftControls.implicitHeight, rightControls.implicitHeight)
-
-            // The current tab's extent here; tabs aren't siblings, so anchors can't reach them.
-            readonly property bool tabsShown: tabBar.contentItem.visible && root.currentTab !== null
-            readonly property real gapStart: tabsShown
-                ? tabBar.contentItem.x + root.currentTab.x - ((tabBar.contentItem as ListView)?.contentX ?? 0)
-                : width
-            readonly property real gapEnd: tabsShown ? gapStart + root.currentTab.width : width
-
-            QQC2.TabBar {
-                id: tabBar
-                anchors.fill: parent
-                position: QQC2.TabBar.Footer
-                leftPadding: leftControls.width
-                rightPadding: rightControls.width
-                // Hiding only the tabs keeps the window controls reachable.
-                contentItem.visible: !root.kwi.autoHideTabBar || count > 1
-
-                Repeater {
-                    model: tabs
-
-                    QQC2.TabButton {
-                        id: tab
-                        required property string title
-                        text: title || KI18n.i18nc("@title:tab", "Shell")
-
-                        // The current tab continues its terminal: same colors and translucency.
-                        // The style paints tabs from Kirigami.Theme, so recolor that and keep the native look.
-                        // Custom colors only reach the style item with inherit off.
-                        readonly property Kwi.TerminalView view: checked ? root.currentTerminal?.view ?? null : null
-                        Kirigami.Theme.inherit: view === null
-                        Kirigami.Theme.backgroundColor: view ? Qt.alpha(view.backgroundColor, view.backgroundOpacity) : "transparent"
-                        Kirigami.Theme.textColor: view?.foregroundColor ?? "transparent"
-                    }
-                }
-            }
-
-            // Left and right of the current tab
-            Kirigami.Separator {
-                anchors.top: parent.top
-                width: footer.gapStart
-                z: 1
-            }
-            Kirigami.Separator {
-                anchors.top: parent.top
-                x: footer.gapEnd
-                width: footer.width - footer.gapEnd
-                z: 1
-            }
-
-            // Bottom rim of the whole window
-            Kirigami.Separator {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                z: 1
-            }
-
-            RowLayout {
-                id: leftControls
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-                spacing: 0
-
-                QQC2.ToolButton {
-                    action: newTabAction
-                    display: QQC2.AbstractButton.IconOnly
-                    QQC2.ToolTip.text: text
-                    QQC2.ToolTip.visible: hovered
-                }
-            }
-
-            RowLayout {
-                id: rightControls
-                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-                spacing: 0
-
-                QQC2.ToolButton {
-                    icon.name: "window-shade"
-                    text: KI18n.i18nc("@action:button", "Retract")
-                    display: QQC2.AbstractButton.IconOnly
-                    QQC2.ToolTip.text: text
-                    QQC2.ToolTip.visible: hovered
-                    onClicked: root.hide()
-                }
-
-                QQC2.ToolButton {
-                    icon.name: "window-close"
-                    text: KI18n.i18nc("@action:button", "Quit")
-                    display: QQC2.AbstractButton.IconOnly
-                    QQC2.ToolTip.text: text
-                    QQC2.ToolTip.visible: hovered
-                    onClicked: Qt.quit()
-                }
-            }
+        footer: TabFooter {
+            id: tabFooter
+            model: tabs
+            currentView: root.currentTerminal?.view ?? null
+            autoHide: root.kwi.autoHideTabBar
+            addTabAction: newTabAction
         }
     }
 }
