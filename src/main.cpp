@@ -1,9 +1,11 @@
 #include <QAction>
+#include <QFileSystemWatcher>
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QStandardPaths>
 
 #include <KAboutData>
 #include <KConfigGroup>
@@ -72,16 +74,39 @@ int main(int argc, char *argv[])
     // Translucent terminal backgrounds (Kwi's BackgroundOpacity) need an alpha channel.
     QQuickWindow::setDefaultAlphaBuffer(true);
 
-    const QVariantMap settings = kwiSettings();
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);
-    engine.setInitialProperties({{u"kwi"_s, settings}});
+    engine.setInitialProperties({{u"kwi"_s, kwiSettings()}});
     engine.loadFromModule("org.kde.kwiake", "Main");
     if (engine.rootObjects().isEmpty()) {
         return -1;
     }
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
-    KWindowEffects::enableBlurBehind(window, settings[u"backgroundBlur"_s].toBool());
+
+    // Kwi saves without KConfig's Notify flag, so KConfigWatcher stays silent: watch the file.
+    // KConfig saves by renaming a new file over it, which drops it from the watcher,
+    // so watch the directory too (catches the rename, and a file created later).
+    const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    const QString configPath = configDir + u"/kwiterminalrc"_s;
+    QFileSystemWatcher watcher({configDir});
+    watcher.addPath(configPath);
+    QVariantMap applied; // empty, so the first reload() applies everything
+    const auto reload = [&watcher, &configPath, &applied, window] {
+        if (!watcher.files().contains(configPath)) {
+            watcher.addPath(configPath);
+        }
+        KSharedConfig::openConfig(u"kwiterminalrc"_s)->reparseConfiguration();
+        QVariantMap settings = kwiSettings();
+        if (settings == applied) {
+            return; // some other file in the directory changed
+        }
+        applied = std::move(settings);
+        window->setProperty("kwi", applied);
+        KWindowEffects::enableBlurBehind(window, applied[u"backgroundBlur"_s].toBool());
+    };
+    reload();
+    QObject::connect(&watcher, &QFileSystemWatcher::fileChanged, window, reload);
+    QObject::connect(&watcher, &QFileSystemWatcher::directoryChanged, window, reload);
     // Like Yakuake: KWin's slide effect animates show/hide from the top edge.
     KWindowEffects::slideWindow(window, KWindowEffects::TopEdge);
 

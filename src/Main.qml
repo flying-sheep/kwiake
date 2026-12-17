@@ -18,7 +18,7 @@ Kirigami.ApplicationWindow {
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
     LayerShell.Window.scope: "kwiake"
 
-    // Kwi's settings from kwiterminalrc, read once at startup in main.cpp.
+    // Kwi's settings from kwiterminalrc, read in main.cpp and replaced when the file changes.
     required property var kwi
 
     height: 900
