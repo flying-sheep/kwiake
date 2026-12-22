@@ -61,34 +61,12 @@ Kirigami.ApplicationWindow {
     readonly property Kwi.Terminal currentTerminal: terminals.itemAt(tabFooter.currentIndex) as Kwi.Terminal
     readonly property QQC2.TabButton currentTab: tabFooter.currentTab
 
-    // Window-wide shortcuts; menu items and buttons reuse these, so the menu shows the key sequence.
-    QQC2.Action {
-        id: copyAction
-        text: KI18n.i18nc("@action:inmenu", "Copy")
-        icon.name: "edit-copy"
-        shortcut: "Ctrl+Shift+C"
-        onTriggered: root.currentTerminal?.view.copy()
-    }
-    QQC2.Action {
-        id: pasteAction
-        text: KI18n.i18nc("@action:inmenu", "Paste")
-        icon.name: "edit-paste"
-        shortcut: "Ctrl+Shift+V"
-        onTriggered: root.currentTerminal?.view.paste()
-    }
-    QQC2.Action {
-        id: newTabAction
-        text: KI18n.i18nc("@action", "New Tab")
-        icon.name: "tab-new"
-        shortcut: "Ctrl+Shift+T"
-        onTriggered: root.newTab()
-    }
-    QQC2.Action {
-        id: closeTabAction
-        text: KI18n.i18nc("@action", "Close Tab")
-        icon.name: "tab-close"
-        shortcut: "Ctrl+Shift+W"
-        onTriggered: root.currentTerminal?.session.close()
+    Actions {
+        id: actions
+        shortcuts: root.kwi.shortcuts
+        terminal: root.currentTerminal
+        onNewTabRequested: root.newTab()
+        onSwitchTabRequested: step => tabFooter.currentIndex = (tabFooter.currentIndex + step + tabs.count) % tabs.count
     }
 
     pageStack.initialPage: Kirigami.Page {
@@ -148,11 +126,11 @@ Kirigami.ApplicationWindow {
                     QQC2.Menu {
                         id: contextMenu
 
-                        QQC2.MenuItem { action: copyAction }
-                        QQC2.MenuItem { action: pasteAction }
+                        QQC2.MenuItem { action: actions.copy }
+                        QQC2.MenuItem { action: actions.paste }
                         QQC2.MenuSeparator {}
-                        QQC2.MenuItem { action: newTabAction }
-                        QQC2.MenuItem { action: closeTabAction }
+                        QQC2.MenuItem { action: actions.newTab }
+                        QQC2.MenuItem { action: actions.closeTab }
                     }
                 }
             }
@@ -163,7 +141,7 @@ Kirigami.ApplicationWindow {
             model: tabs
             currentView: root.currentTerminal?.view ?? null
             autoHide: root.kwi.autoHideTabBar
-            addTabAction: newTabAction
+            addTabAction: actions.newTab
         }
     }
 }

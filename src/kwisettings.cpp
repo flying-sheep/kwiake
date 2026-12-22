@@ -11,7 +11,26 @@
 
 using namespace Qt::StringLiterals;
 
-// Kwi exports no settings type, so read the shared file; defaults mirror the kcfg.
+static const QStringList configFiles{u"kwiterminalrc"_s, u"kwirc"_s};
+
+// Shortcuts the user changed in Kwi's own window, by Kwi's action names; KActionCollection's format.
+static QVariantMap kwiShortcuts()
+{
+    QVariantMap shortcuts;
+    const QMap<QString, QString> entries = KSharedConfig::openConfig(u"kwirc"_s)->group(u"KwiTerminalShortcuts"_s).entryMap();
+    for (const auto &[name, value] : entries.asKeyValueRange()) {
+        QStringList keys;
+        for (const QString &key : value.split(u';')) {
+            if (const QString trimmed = key.trimmed(); !trimmed.isEmpty() && trimmed != u"none") {
+                keys.append(trimmed);
+            }
+        }
+        shortcuts.insert(name, keys);
+    }
+    return shortcuts;
+}
+
+// Kwi exports no settings type, so read the shared files; defaults mirror the kcfg.
 QVariantMap kwiSettings()
 {
     const auto config = KSharedConfig::openConfig(QStringLiteral("kwiterminalrc"));
@@ -45,6 +64,7 @@ QVariantMap kwiSettings()
         {u"confirmMultilinePaste"_s, behavior.readEntry("ConfirmMultilinePaste", true)},
         {u"copyOnSelect"_s, behavior.readEntry("CopyOnSelect", false)},
         {u"requireCtrlForLinks"_s, behavior.readEntry("RequireCtrlForLinks", true)},
+        {u"shortcuts"_s, kwiShortcuts()},
     };
 }
 
@@ -61,14 +81,21 @@ void watchKwiSettings(QWindow *window)
     // KConfig saves by renaming a new file over it, which drops it from the watcher,
     // so watch the directory too (catches the rename, and a file created later).
     const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    const QString configPath = configDir + u"/kwiterminalrc"_s;
+    QStringList configPaths;
+    for (const QString &file : configFiles) {
+        configPaths.append(configDir + u'/' + file);
+    }
     auto *watcher = new QFileSystemWatcher({configDir}, window);
-    watcher->addPath(configPath);
-    const auto reload = [watcher, configPath, window] {
-        if (!watcher->files().contains(configPath)) {
-            watcher->addPath(configPath);
+    watcher->addPaths(configPaths);
+    const auto reload = [watcher, configPaths, window] {
+        for (const QString &path : configPaths) {
+            if (!watcher->files().contains(path)) {
+                watcher->addPath(path);
+            }
         }
-        KSharedConfig::openConfig(u"kwiterminalrc"_s)->reparseConfiguration();
+        for (const QString &file : configFiles) {
+            KSharedConfig::openConfig(file)->reparseConfiguration();
+        }
         const QVariantMap settings = kwiSettings();
         if (settings == window->property("kwi").toMap()) {
             return; // some other file in the directory changed

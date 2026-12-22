@@ -1,7 +1,7 @@
 add_executable(kwiake main.cpp kwisettings.cpp toggle.cpp windowshadow.cpp)
 
 ecm_add_qml_module(kwiake URI org.kde.kwiake GENERATE_PLUGIN_SOURCE)
-ecm_target_qml_sources(kwiake SOURCES Main.qml TabFooter.qml TabBarShape.qml Cutout.qml)
+ecm_target_qml_sources(kwiake SOURCES Main.qml Actions.qml KwiAction.qml TabFooter.qml TabBarShape.qml Cutout.qml)
 
 target_link_libraries(kwiake PRIVATE
     Qt6::Quick
