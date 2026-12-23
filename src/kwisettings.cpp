@@ -1,11 +1,10 @@
 #include "kwisettings.h"
 
-#include <QFileSystemWatcher>
 #include <QFontDatabase>
-#include <QStandardPaths>
 #include <QWindow>
 
 #include <KConfigGroup>
+#include <KConfigWatcher>
 #include <KSharedConfig>
 #include <KWindowEffects>
 
@@ -77,32 +76,12 @@ void watchKwiSettings(QWindow *window)
 {
     applyBlur(window);
 
-    // Kwi saves without KConfig's Notify flag, so KConfigWatcher stays silent: watch the file.
-    // KConfig saves by renaming a new file over it, which drops it from the watcher,
-    // so watch the directory too (catches the rename, and a file created later).
-    const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    QStringList configPaths;
+    // KConfigWatcher reparses the config before emitting.
     for (const QString &file : configFiles) {
-        configPaths.append(configDir + u'/' + file);
+        auto watcher = KConfigWatcher::create(KSharedConfig::openConfig(file));
+        QObject::connect(watcher.data(), &KConfigWatcher::configChanged, window, [watcher, window] {
+            window->setProperty("kwi", kwiSettings());
+            applyBlur(window);
+        });
     }
-    auto *watcher = new QFileSystemWatcher({configDir}, window);
-    watcher->addPaths(configPaths);
-    const auto reload = [watcher, configPaths, window] {
-        for (const QString &path : configPaths) {
-            if (!watcher->files().contains(path)) {
-                watcher->addPath(path);
-            }
-        }
-        for (const QString &file : configFiles) {
-            KSharedConfig::openConfig(file)->reparseConfiguration();
-        }
-        const QVariantMap settings = kwiSettings();
-        if (settings == window->property("kwi").toMap()) {
-            return; // some other file in the directory changed
-        }
-        window->setProperty("kwi", settings);
-        applyBlur(window);
-    };
-    QObject::connect(watcher, &QFileSystemWatcher::fileChanged, window, reload);
-    QObject::connect(watcher, &QFileSystemWatcher::directoryChanged, window, reload);
 }
