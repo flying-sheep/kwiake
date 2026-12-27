@@ -26,16 +26,6 @@ Kirigami.ApplicationWindow {
     // Each terminal draws its own (possibly translucent) background.
     color: "transparent"
 
-    // Closing the last tab only hides the window; showing it again restarts that tab's shell.
-    onVisibleChanged: {
-        const session = root.currentTerminal?.session;
-        if (visible && session?.state === Kwi.Session.State.Exited) {
-            session.resetTerminal();
-            session.clearScrollback();
-            session.start();
-        }
-    }
-
     Kirigami.PromptDialog {
         id: pasteDialog
 
@@ -118,7 +108,15 @@ Kirigami.ApplicationWindow {
                             }
                         }
                         // Removing the delegate destroys this Session, so not from inside its own signal.
-                        onExited: Qt.callLater(() => tabs.count > 1 ? tabs.remove(terminal.index) : root.hide())
+                        // Closing the last tab only hides the window, with a fresh tab in its place:
+                        // a Session that was close()d can't be started again.
+                        onExited: Qt.callLater(() => {
+                            if (tabs.count === 1) {
+                                root.hide();
+                                root.newTab();
+                            }
+                            tabs.remove(terminal.index);
+                        })
                     }
 
                     onContextMenuRequested: contextMenu.popup()
