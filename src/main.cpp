@@ -1,3 +1,4 @@
+#include <QFile>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
@@ -33,7 +34,10 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);
-    engine.setInitialProperties({{u"kwi"_s, kwiSettings()}});
+    // Plasma runs XDG autostart entries as app-<id>@autostart.service; start those hidden until F12.
+    QFile cgroup(u"/proc/self/cgroup"_s);
+    const bool autostarted = cgroup.open(QIODevice::ReadOnly) && cgroup.readAll().contains("@autostart.service");
+    engine.setInitialProperties({{u"kwi"_s, kwiSettings()}, {u"visible"_s, !autostarted}});
     engine.loadFromModule("org.kde.kwiake", "Main");
     if (engine.rootObjects().isEmpty()) {
         return -1;
